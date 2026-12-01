@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src https://www.youtube.com">
+  <title>YouTube Player</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage"></div>
+
+  <div id="empty">
+    <div>
+      <input id="link" type="text" placeholder="Paste a YouTube link" spellcheck="false" autocomplete="off">
+      <span id="hint">Ctrl+V to paste</span>
+    </div>
+  </div>
+
+  <!-- Invisible strip along the top: grab it to move the window, double-click to maximise. -->
+  <div id="drag"></div>
+
+  <div id="controls">
+    <button id="btn-min" title="Minimise" tabindex="-1">
+      <svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg>
+    </button>
+    <button id="btn-max" title="Maximise" tabindex="-1">
+      <svg class="i-max" viewBox="0 0 10 10"><rect x="0.5" y="0.5" width="9" height="9"/></svg>
+      <svg class="i-restore" viewBox="0 0 10 10"><rect x="0.5" y="2.5" width="7" height="7"/><path d="M2.5 2.5V0.5h7v7h-2"/></svg>
+    </button>
+    <button id="btn-close" title="Close" tabindex="-1">
+      <svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg>
+    </button>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
