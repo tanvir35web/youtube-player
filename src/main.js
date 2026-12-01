@@ -47,11 +47,13 @@ function createWindow(video) {
   const win = new BrowserWindow({
     width: 960,
     height: 540,
-    minWidth: 240,
-    minHeight: 135,
+    minWidth: MIN_W,
+    minHeight: MIN_H,
     frame: false,
     resizable: true,
-    backgroundColor: '#000000',
+    // Transparent so the page can draw its own rounded corners (style.css --radius).
+    transparent: true,
+    backgroundColor: '#00000000',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -67,6 +69,16 @@ function createWindow(video) {
   win.aspect = 0;
   windows.add(win);
   win.on('closed', () => windows.delete(win));
+
+  // Edges resize freely (the video is letterboxed inside); corners keep the video's shape.
+  win.on('will-resize', (e, nb, details) => {
+    const edge = details && details.edge;
+    if (!win.aspect || !edge || !edge.includes('-')) return;
+    e.preventDefault();
+    if (!win.dragStart) win.dragStart = win.getBounds();
+    win.setBounds(cornerBounds(win.getBounds(), win.dragStart, nb, edge, win.aspect));
+  });
+  win.on('resized', () => { win.dragStart = null; });
 
   const send = () => win.webContents.send('maximized', win.isMaximized());
   win.on('maximize', send);
@@ -101,11 +113,33 @@ function createWindow(video) {
   return win;
 }
 
-// Shape the window to the video (16:9, or 9:16 for Shorts) so there are no black bars.
+const MIN_W = 240, MIN_H = 135;
+
+// Corner drag: follow whichever side the pointer has moved more since the drag began (start),
+// and keep the opposite corner of the current bounds (b) fixed.
+function cornerBounds(b, start, nb, edge, aspect) {
+  let width = nb.width, height = nb.height;
+  const dw = Math.abs(width - start.width) / start.width;
+  const dh = Math.abs(height - start.height) / start.height;
+  if (dw >= dh) height = width / aspect;
+  else width = height * aspect;
+  if (width < MIN_W) { width = MIN_W; height = width / aspect; }
+  if (height < MIN_H) { height = MIN_H; width = height * aspect; }
+  width = Math.round(width);
+  height = Math.round(height);
+  return {
+    x: edge.endsWith('left') ? b.x + b.width - width : b.x,
+    y: edge.startsWith('top') ? b.y + b.height - height : b.y,
+    width,
+    height,
+  };
+}
+
+// Shape the window to the video (16:9, or 9:16 for Shorts) when a new video starts.
 function fit(win, aspect) {
   if (win.aspect === aspect) return;
   win.aspect = aspect;
-  win.setAspectRatio(0);
+  win.webContents.send('aspect', aspect);
   if (!win.isMaximized() && !win.isFullScreen()) {
     const b = win.getBounds();
     const area = screen.getDisplayMatching(b).workArea;
@@ -122,7 +156,6 @@ function fit(win, aspect) {
       height,
     });
   }
-  win.setAspectRatio(aspect);
 }
 
 // Ask YouTube for the video's real shape (4:3, 9:16, ...); null if it can't be found.
@@ -141,7 +174,7 @@ async function videoAspect(id) {
 
 async function play(win, v) {
   const token = (win.playToken = (win.playToken || 0) + 1);
-  win.webContents.send('play', embedUrl(v));
+  win.webContents.send('play', { url: embedUrl(v), id: v.id });
   fit(win, v.vertical ? 9 / 16 : 16 / 9);
   if (win.isMinimized()) win.restore();
   win.focus();

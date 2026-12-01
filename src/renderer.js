@@ -5,7 +5,10 @@ const hint = document.getElementById('hint');
 
 // ---------- playing ----------
 
-window.api.onPlay((url) => {
+// The video keeps its shape inside the window; the spare space stays black.
+window.api.onAspect((a) => document.documentElement.style.setProperty('--aspect', a));
+
+window.api.onPlay(({ url }) => {
   let frame = stage.querySelector('iframe');
   if (!frame) {
     frame = document.createElement('iframe');

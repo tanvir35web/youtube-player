@@ -4,25 +4,49 @@
   --ctrl-fg: #f2f2f2;
   --ctrl-hover: rgba(255, 255, 255, 0.15);
   --close-hover: #c42b1c;
+  --radius: 16px;
+  --aspect: 1.7778;
 }
 
-html, body {
+html {
+  height: 100%;
+  /* A (transparent) image stops CSS from spreading the body's background over the whole
+     window, which would paint the corners black again. */
+  background: linear-gradient(transparent, transparent);
+}
+
+/* The window is transparent; the body is the visible, rounded surface. */
+body {
+  position: relative;
   margin: 0;
   height: 100%;
   overflow: hidden;
   background: var(--bg);
+  border-radius: var(--radius);
   user-select: none;
   font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
 }
+body.maximized { border-radius: 0; }
 
-#stage, #stage iframe {
+#stage {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+}
+
+/* Largest box with the video's aspect ratio that fits the window, centred. */
+#stage iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100vw, calc(100vh * var(--aspect)));
+  height: min(100vh, calc(100vw / var(--aspect)));
+  transform: translate(-50%, -50%);
   border: 0;
+  /* The YouTube frame is composited separately and ignores the body's clip, so round it too. */
+  border-radius: var(--radius);
   display: block;
 }
+body.maximized #stage iframe { border-radius: 0; }
 
 #empty {
   position: absolute;
@@ -32,6 +56,7 @@ html, body {
   justify-content: center;
   text-align: center;
   background: #1c1c1c;
+  border-radius: inherit;
   -webkit-app-region: drag;
 }
 body.playing #empty { display: none; }
